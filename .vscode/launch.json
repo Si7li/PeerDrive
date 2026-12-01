@@ -1,0 +1,65 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Simulator (N=3, 2 CS requests, seed 42)",
+            "request": "launch",
+            "mainClass": "peerdrive.sim.SimulatorMain",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": "--n 3 --events 10 --cs-requests 2 --seed 42"
+        },
+        {
+            "type": "java",
+            "name": "Simulator (ask for arguments)",
+            "request": "launch",
+            "mainClass": "peerdrive.sim.SimulatorMain",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": "${command:SpecifyProgramArgs}"
+        },
+        {
+            "type": "java",
+            "name": "Peer A (bootstrap, port 6001)",
+            "request": "launch",
+            "mainClass": "peerdrive.peer.PeerMain",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": "--name A --port 6001 --dir peerA --bootstrap"
+        },
+        {
+            "type": "java",
+            "name": "Peer B (port 6002, join A)",
+            "request": "launch",
+            "mainClass": "peerdrive.peer.PeerMain",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": "--name B --port 6002 --dir peerB --join localhost:6001"
+        },
+        {
+            "type": "java",
+            "name": "Peer C (port 6003, join B: tests redirect)",
+            "request": "launch",
+            "mainClass": "peerdrive.peer.PeerMain",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": "--name C --port 6003 --dir peerC --join localhost:6002"
+        },
+        {
+            "type": "java",
+            "name": "Peer D (port 6004, join A)",
+            "request": "launch",
+            "mainClass": "peerdrive.peer.PeerMain",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": "--name D --port 6004 --dir peerD --join localhost:6001"
+        }
+    ]
+}
