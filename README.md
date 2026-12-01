@@ -12,7 +12,6 @@ PeerDrive has two parts:
 No frameworks and no runtime dependencies: only the JDK (`java.net`, `java.util.concurrent`), Maven and JUnit 5.
 
 > **Status:** Part 1 (M1.0–M1.6) and Part 2 (M2.1–M2.8) are done and covered by 100+ unit, stress and integration tests. Not done yet: the GUI (M1.7, M2.9) and the optional UDP heartbeats (M2.7b).
-> The full design, protocol and decision log are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 ---
 
@@ -190,7 +189,7 @@ src/test/java/peerdrive/   unit, stress and integration tests
 
 ### Known limitations
 
-These are documented in the decision log of [PROJECT_PLAN.md](PROJECT_PLAN.md):
+Known and accepted for this project:
 - Messages are not acknowledged at the link level.
 - A peer that is suspected but not yet confirmed dead blocks Ricart–Agrawala until the tracker confirms it.
 - As with any bully election over an unreliable network, false elections and short split-brain periods are possible.
