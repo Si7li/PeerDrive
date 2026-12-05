@@ -142,6 +142,12 @@ public final class FileStore {
         return Files.exists(workingCopy(name));
     }
 
+    /** The working copy if there are unpublished edits, otherwise the published file (it may not exist). */
+    public synchronized Path currentCopy(String name) {
+        Path copy = workingCopy(name);
+        return Files.exists(copy) ? copy : path(name);
+    }
+
     /** Publishes the working copy as the new version {@code version}. */
     public synchronized Manifest commitEdits(String name, Map<PeerId, Integer> version, PeerId author, int chunkSize)
             throws IOException {

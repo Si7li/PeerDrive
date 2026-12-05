@@ -60,7 +60,8 @@ public final class SimulatorMain {
         printSummary(out, result);
     }
 
-    private static void printSummary(PrintStream out, SimulationResult result) {
+    /** Prints the end-of-run summary (also shown by the GUI). */
+    public static void printSummary(PrintStream out, SimulationResult result) {
         List<EventRecord> events = result.events();
         out.println();
         out.println("=== Run summary ===");
@@ -159,7 +160,12 @@ public final class SimulatorMain {
         }
     }
 
-    static SimConfig parse(String[] args) {
+    /**
+     * Parses the simulator options (also used by the GUI).
+     *
+     * @throws IllegalArgumentException on an unknown or invalid option
+     */
+    public static SimConfig parse(String[] args) {
         int processes = SimConfig.DEFAULT_PROCESSES;
         int events = SimConfig.DEFAULT_EVENTS_PER_PROCESS;
         int csRequests = SimConfig.DEFAULT_CS_REQUESTS;
@@ -191,7 +197,7 @@ public final class SimulatorMain {
         return new SimConfig(processes, events, csRequests, minDelay, maxDelay, maxPause, SimConfig.DEFAULT_SEND_PERCENT, seed);
     }
 
-    static String usage() {
+    public static String usage() {
         return """
                 Usage: java -cp target/classes peerdrive.sim.SimulatorMain [options]
                   --n <count>         number of processes N (default %d)
@@ -223,7 +229,7 @@ public final class SimulatorMain {
     }
 
     /** Thrown by {@link #parse} when {@code --help} is given. */
-    static final class HelpRequested extends RuntimeException {
+    public static final class HelpRequested extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
         HelpRequested() {

@@ -11,7 +11,7 @@ PeerDrive has two parts:
 
 No frameworks and no runtime dependencies: only the JDK (`java.net`, `java.util.concurrent`), Maven and JUnit 5.
 
-> **Status:** Part 1 (M1.0–M1.6) and Part 2 (M2.1–M2.8) are done and covered by 100+ unit, stress and integration tests. Not done yet: the GUI (M1.7, M2.9) and the optional UDP heartbeats (M2.7b).
+> **Status:** Part 1 (M1.0–M1.7) and Part 2 (M2.1–M2.9) are done, including the GUI, and covered by 100+ unit, stress and integration tests. Not done: the optional UDP heartbeats (M2.7b).
 
 ---
 
@@ -31,6 +31,14 @@ No frameworks and no runtime dependencies: only the JDK (`java.net`, `java.util.
 - **Chunked parallel downloads** from every peer that holds the file, with SHA-256 checks per chunk.
 - **Multicast discovery** of the tracker (`239.255.42.42:4446`), or `--join host:port` of any peer.
 - Crash detection with heartbeats; a text-line protocol you can read in the logs.
+
+**GUI (Swing, part of the JDK)**
+- **Chronogram** of a simulation, drawn live: one line per process, messages as arrows, waiting periods and critical sections as coloured bands. Click an event to colour its causal past (blue) and future (red) from the vector clocks. Export to PNG for the report.
+- **Peer window:** members with the tracker highlighted, the catalog, lock / edit / release buttons with the waiting state, a progress bar per download split by source peer, election status, the clocks and a live log. A **Crash** button stops the peer without saying goodbye.
+
+![Chronogram of a run with N=3: event e3.11 selected, its causal past in blue and future in red](docs/chronogram.png)
+
+![Peer B waiting for the lock held by A, while the log shows its REQUEST and the REPLYs](docs/peer-waiting.png)
 
 ## Architecture (Part 2)
 
@@ -104,6 +112,21 @@ java -cp target/classes peerdrive.peer.PeerMain --name D --port 6004 --dir peerD
 - `--chunk-delay-ms 30` slows each chunk so the parallel download is visible. `--verbose` also prints chunk and bitfield messages. `--no-multicast` turns discovery off.
 - **Ctrl+C** crashes a peer without warning (the others detect it). `quit` leaves cleanly.
 
+### Run the GUI
+
+```bash
+java -cp target/classes peerdrive.gui.SimulatorGui                     # Part 1: chronogram (set the parameters, press Run)
+java -cp target/classes peerdrive.gui.SimulatorGui --n 3 --seed 42     # same, runs at once (same options as SimulatorMain)
+
+java -cp target/classes peerdrive.gui.PeerGui --demo                   # Part 2: peers A, B, C, D in one program, one window each
+java -cp target/classes peerdrive.gui.PeerGui                          # one peer, asks for name, port and how to join
+java -cp target/classes peerdrive.gui.PeerGui --name A --port 6001 --dir peerA --bootstrap    # same options as PeerMain
+```
+
+- **Simulator window:** hover an event for its dates and message; click it to see what happened before and after it. "Columns" switches between Lamport time (compact, every arrow points right) and the observed order; "Labels" between Lamport dates and vector clocks. **Export PNG** saves the whole chronogram.
+- **Peer window:** select a file in the table, then **Get**, **Subscribe**, **Lock**, append lines, **Release**. Double-click a file to download it; right-click a member to ping it. **Quit** leaves cleanly; **Crash** stops the peer without `LEAVE`, like Ctrl+C.
+- `--demo` is handy on one screen. For the real thing, start one `PeerGui` per terminal (or per PC) with the same options as the command line.
+
 ### Peer commands
 
 ```
@@ -129,7 +152,7 @@ head -c 5000000 /dev/urandom > photo.jpg
 echo "notes v1" > notes.txt
 ```
 
-Start the 4 peers as shown above, then:
+Start the 4 peers as shown above (or run `PeerGui --demo` and use the buttons), then:
 
 1. **Parallel download.** `share photo.jpg` on A, `get photo.jpg` on B, then on C. C downloads its chunks from A and B at the same time.
 2. **Subscriptions.** `subscribe notes.txt` on B and C, then `share notes.txt` on A.
@@ -155,6 +178,7 @@ Open the folder and install the **Extension Pack for Java** when VS Code offers 
   - **Simulator (N=3, 2 CS requests, seed 42)**
   - **Simulator (ask for arguments)**
   - **Peer A** to **Peer D**. Start A first. Each peer opens in its own terminal tab.
+  - **GUI: Simulator with chronogram**, **GUI: Peer demo (A, B, C, D in one program)**, and **GUI: Peer A** to **GUI: Peer D**.
 
 The configurations are in `.vscode/launch.json`, and the Maven tasks in `.vscode/tasks.json`.
 
@@ -169,7 +193,8 @@ The suite covers:
 - Ricart–Agrawala unit tests, plus stress runs of 100 simulations each for N = 3, 5 and 10;
 - the line protocol and the socket transport (reconnection, deduplication, concurrent senders);
 - the tracker, the bully election and multicast discovery;
-- full clusters of peers on localhost: membership, locking, file versions, elections after a crash.
+- full clusters of peers on localhost: membership, locking, file versions, elections after a crash;
+- the chronogram model (arrows, critical sections, causal relations) and its rendering without a screen.
 
 ### Project layout
 
@@ -184,6 +209,7 @@ src/main/java/peerdrive/
   tracker/    Part 2 tracker role
   election/   Part 2 bully election
   peer/       Part 2 peer, CLI, file store, downloads, discovery
+  gui/        Swing GUI: chronogram and simulator window (Part 1), peer window (Part 2)
 src/test/java/peerdrive/   unit, stress and integration tests
 ```
 

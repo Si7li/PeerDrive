@@ -985,6 +985,16 @@ public final class Peer implements AutoCloseable {
         return store.path(name);
     }
 
+    /** What the user sees: the working copy while there are unpublished edits, else the local file. */
+    public Path currentCopy(String name) {
+        return store.currentCopy(name);
+    }
+
+    /** True if {@code name} was edited and the edits are not published yet. */
+    public boolean hasUnpublishedEdits(String name) {
+        return store.hasEdits(name);
+    }
+
     public boolean holdsLock(String name) {
         return locks.holds(name);
     }
@@ -997,6 +1007,11 @@ public final class Peer implements AutoCloseable {
         synchronized (subscriptions) {
             return Set.copyOf(subscriptions);
         }
+    }
+
+    /** Running downloads and the last finished one of each file (GUI progress bars). */
+    public List<DownloadProgress> downloads() {
+        return downloader.progress();
     }
 
     /** Highest number of sources that downloaded at the same time (semaphore check). */

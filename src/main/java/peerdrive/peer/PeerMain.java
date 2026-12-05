@@ -60,10 +60,16 @@ public final class PeerMain {
         System.exit(0);
     }
 
-    record Options(PeerConfig config, boolean verbose) {
+    /** Parsed command line: the peer's configuration and whether to print chunk-level events. */
+    public record Options(PeerConfig config, boolean verbose) {
     }
 
-    static Options parse(String[] args) {
+    /**
+     * Parses the peer options (also used by the GUI).
+     *
+     * @throws IllegalArgumentException on a missing or invalid option
+     */
+    public static Options parse(String[] args) {
         String name = null;
         Integer port = null;
         String dir = null;
@@ -140,7 +146,7 @@ public final class PeerMain {
         }
     }
 
-    static String usage() {
+    public static String usage() {
         return """
                 Usage: java -cp target/classes peerdrive.peer.PeerMain --name <A> --port <p> [options]
                   --name <name>             peer name (required)
@@ -161,7 +167,8 @@ public final class PeerMain {
                 + Cli.HELP;
     }
 
-    static final class HelpRequested extends RuntimeException {
+    /** Thrown by {@link #parse} for {@code --help}. */
+    public static final class HelpRequested extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
         HelpRequested() {

@@ -60,6 +60,66 @@
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "args": "--name D --port 6004 --dir peerD --join localhost:6001"
+        },
+        {
+            "type": "java",
+            "name": "GUI: Simulator with chronogram (N=3, seed 42)",
+            "request": "launch",
+            "mainClass": "peerdrive.gui.SimulatorGui",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "args": "--n 3 --events 10 --cs-requests 2 --seed 42"
+        },
+        {
+            "type": "java",
+            "name": "GUI: Peer demo (A, B, C, D in one program)",
+            "request": "launch",
+            "mainClass": "peerdrive.gui.PeerGui",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "args": "--demo"
+        },
+        {
+            "type": "java",
+            "name": "GUI: Peer A (bootstrap, port 6001)",
+            "request": "launch",
+            "mainClass": "peerdrive.gui.PeerGui",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "args": "--name A --port 6001 --dir peerA --bootstrap"
+        },
+        {
+            "type": "java",
+            "name": "GUI: Peer B (port 6002, join A)",
+            "request": "launch",
+            "mainClass": "peerdrive.gui.PeerGui",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "args": "--name B --port 6002 --dir peerB --join localhost:6001 --chunk-delay-ms 30"
+        },
+        {
+            "type": "java",
+            "name": "GUI: Peer C (port 6003, join B)",
+            "request": "launch",
+            "mainClass": "peerdrive.gui.PeerGui",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "args": "--name C --port 6003 --dir peerC --join localhost:6002 --chunk-delay-ms 30"
+        },
+        {
+            "type": "java",
+            "name": "GUI: Peer D (port 6004, join A)",
+            "request": "launch",
+            "mainClass": "peerdrive.gui.PeerGui",
+            "projectName": "peerdrive",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "args": "--name D --port 6004 --dir peerD --join localhost:6001"
         }
     ]
 }

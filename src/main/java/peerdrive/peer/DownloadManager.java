@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -59,6 +60,28 @@ final class DownloadManager {
 
     private final AtomicInteger active = new AtomicInteger();
     private final AtomicInteger maxActive = new AtomicInteger();
+    /** Progress of the running downloads and the last finished one of each file (for the GUI). */
+    private final Map<String, Tracked> progress = new ConcurrentHashMap<>();
+
+    /** Mutable progress of one download; {@code bySource} is guarded by itself, the other fields are volatile. */
+    private static final class Tracked {
+        final Manifest target;
+        final Map<PeerId, Integer> bySource;
+        volatile int reused;
+        volatile DownloadProgress.State state = DownloadProgress.State.RUNNING;
+
+        Tracked(Manifest target, Map<PeerId, Integer> bySource) {
+            this.target = target;
+            this.bySource = bySource;
+        }
+
+        DownloadProgress snapshot() {
+            synchronized (bySource) {
+                return new DownloadProgress(target.name(), target.versionText(), target.chunkCount(), reused,
+                        bySource, state);
+            }
+        }
+    }
 
     DownloadManager(PeerId self, FileStore store, Sender sender, Replies replies, ExecutorService pool,
             int maxSources, long chunkTimeoutMs, long chunkDelayMs, Consumer<PeerEvent> events) {
@@ -78,6 +101,12 @@ final class DownloadManager {
         return maxActive.get();
     }
 
+    /** Running downloads, then the last finished or failed download of each file, sorted by file name. */
+    List<DownloadProgress> progress() {
+        return progress.values().stream().map(Tracked::snapshot)
+                .sorted((a, b) -> a.file().compareTo(b.file())).toList();
+    }
+
     /** Result of a download. */
     record Result(Manifest manifest, Map<PeerId, Integer> chunksBySource, int reused) {
     }
@@ -94,17 +123,22 @@ final class DownloadManager {
         Path temp = store.newTempFile(name);
         try {
             Map<PeerId, Integer> bySource = new LinkedHashMap<>();
+            Tracked tracked = new Tracked(target, bySource);
+            progress.put(name, tracked);
             int reused;
             try (RandomAccessFile out = new RandomAccessFile(temp.toFile(), "rw")) {
                 out.setLength(target.size());
                 WorkQueue work = new WorkQueue(target.chunkCount());
                 reused = reuseLocalChunks(target, out, work);
+                tracked.reused = reused;
 
                 Map<PeerId, BitSet> bitfields = askBitfields(target, sources, work);
                 Semaphore permits = new Semaphore(maxSources);
                 List<Future<?>> workers = new ArrayList<>();
                 bitfields.forEach((source, has) -> {
-                    bySource.put(source, 0);
+                    synchronized (bySource) {
+                        bySource.put(source, 0);
+                    }
                     workers.add(pool.submit(() -> worker(target, source, has, work, out, permits, bySource)));
                 });
                 for (Future<?> worker : workers) {
@@ -115,13 +149,23 @@ final class DownloadManager {
                     }
                 }
                 if (!work.complete()) {
+                    tracked.state = DownloadProgress.State.FAILED;
                     throw new IOException("download of " + name + " incomplete: chunks " + work.missing()
                             + " not available from " + (sources.isEmpty() ? "any holder" : sources));
                 }
                 out.getFD().sync();
             }
             store.install(temp, target); // every chunk verified: replace the local file in one step
-            return new Result(target, Map.copyOf(bySource), reused);
+            tracked.state = DownloadProgress.State.FINISHED;
+            synchronized (bySource) {
+                return new Result(target, Map.copyOf(bySource), reused);
+            }
+        } catch (IOException | InterruptedException | RuntimeException e) {
+            Tracked tracked = progress.get(name);
+            if (tracked != null && tracked.target == target && tracked.state == DownloadProgress.State.RUNNING) {
+                tracked.state = DownloadProgress.State.FAILED;
+            }
+            throw e;
         } finally {
             Files.deleteIfExists(temp);
         }

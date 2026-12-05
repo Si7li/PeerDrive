@@ -83,6 +83,14 @@ class FilesTest {
             c.get("video.bin");
             assertTrue(cluster.saw("C", "from P1") && cluster.saw("C", "from P2"), "chunks from both A and B");
             assertTrue(sameContent(a, c, "video.bin"));
+            // The progress shown by the GUI: finished, every chunk counted once, both sources used.
+            DownloadProgress progress = c.downloads().get(0);
+            assertEquals("video.bin", progress.file());
+            assertEquals(DownloadProgress.State.FINISHED, progress.state());
+            assertEquals(48, progress.total());
+            assertEquals(48, progress.done());
+            assertEquals(java.util.Set.of(PeerId.of(1), PeerId.of(2)), progress.bySource().keySet());
+            assertTrue(progress.bySource().values().stream().allMatch(n -> n > 0));
 
             // D downloads from A, B and C; B crashes in the middle.
             Thread killer = new Thread(() -> {
